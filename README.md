@@ -26,4 +26,16 @@
 ### Featured Projects
 
 <!-- PROJECTS:START -->
+<p align="left">
+  <a href="https://github.com/HMuSeaB/NewsPocket"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/project-1-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/project-1-light.svg" /><img align="center" alt="HMuSeaB/NewsPocket" src="./assets/project-1-light.svg" /></picture></a>
+</p>
+<p align="left">
+  <a href="https://github.com/HMuSeaB/my-browser"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/project-2-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/project-2-light.svg" /><img align="center" alt="HMuSeaB/my-browser" src="./assets/project-2-light.svg" /></picture></a>
+</p>
+<p align="left">
+  <a href="https://github.com/HMuSeaB/wbmux"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/project-3-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/project-3-light.svg" /><img align="center" alt="HMuSeaB/wbmux" src="./assets/project-3-light.svg" /></picture></a>
+</p>
+<p align="left">
+  <a href="https://github.com/HMuSeaB/crossdesk-android"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/project-4-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/project-4-light.svg" /><img align="center" alt="HMuSeaB/crossdesk-android" src="./assets/project-4-light.svg" /></picture></a>
+</p>
 <!-- PROJECTS:END -->
