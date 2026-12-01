@@ -1,0 +1,18 @@
+<svg width="460" height="195" viewBox="0 0 460 195" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    .title { font: 600 16px "Segoe UI", -apple-system, BlinkMacSystemFont, Ubuntu, sans-serif; fill: #D96B8A; }
+    .label { font: 500 13px "Segoe UI", -apple-system, BlinkMacSystemFont, Ubuntu, sans-serif; fill: #3B3336; }
+    .value { font: 700 13px "Segoe UI", -apple-system, BlinkMacSystemFont, Ubuntu, sans-serif; fill: #3B3336; }
+    .grade { font: 700 22px "Segoe UI", -apple-system, BlinkMacSystemFont, Ubuntu, sans-serif; fill: #D96B8A; }
+  </style>
+  <rect x="0.5" y="0.5" width="459" height="194" rx="8" fill="#FFFDF9" stroke="#F2D8DF"/>
+  <text x="24" y="34" class="title">GitHub Stats</text>
+  <g transform="translate(24, 66)"><svg x="0" y="-12" width="15" height="15" viewBox="0 0 24 24" fill="#E695AC"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg><text x="24" y="0" class="label">Total Stars Earned:</text><text x="225" y="0" class="value">34</text></g><g transform="translate(24, 90)"><svg x="0" y="-12" width="15" height="15" viewBox="0 0 24 24" fill="#E695AC"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 11h-4V7h2v4h2z"/></svg><text x="24" y="0" class="label">Total Commits (1y):</text><text x="225" y="0" class="value">2.5k</text></g><g transform="translate(24, 114)"><svg x="0" y="-12" width="15" height="15" viewBox="0 0 24 24" fill="#E695AC"><path d="M6 3a3 3 0 0 0-1 5.83v6.34A3.001 3.001 0 1 0 7 15.17V8.83A3.001 3.001 0 0 0 6 3zm12 12.17V9a3 3 0 0 0-3-3h-2V4l-3 3 3 3V8h2a1 1 0 0 1 1 1v6.17a3 3 0 1 0 2 0z"/></svg><text x="24" y="0" class="label">Total PRs:</text><text x="225" y="0" class="value">15</text></g><g transform="translate(24, 138)"><svg x="0" y="-12" width="15" height="15" viewBox="0 0 24 24" fill="#E695AC"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 15h-2v-2h2zm0-4h-2V7h2z"/></svg><text x="24" y="0" class="label">Total Issues:</text><text x="225" y="0" class="value">0</text></g><g transform="translate(24, 162)"><svg x="0" y="-12" width="15" height="15" viewBox="0 0 24 24" fill="#E695AC"><path d="M4 4h16v12H5.17L4 17.17V4zm0-2a2 2 0 0 0-2 2v16l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg><text x="24" y="0" class="label">Contributed to (1y):</text><text x="225" y="0" class="value">31</text></g>
+  <g transform="translate(374, 108)">
+    <circle cx="0" cy="0" r="34" stroke="#F7E3E8" stroke-width="6" fill="none"/>
+    <circle cx="0" cy="0" r="34" stroke="#D96B8A" stroke-width="6" fill="none"
+      stroke-linecap="round" stroke-dasharray="213.63" stroke-dashoffset="25.64"
+      transform="rotate(-90)"/>
+    <text x="0" y="7" text-anchor="middle" class="grade">A+</text>
+  </g>
+</svg>
