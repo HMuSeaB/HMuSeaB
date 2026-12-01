@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate warm-paper rose-pink SVG profile cards and update Recent Writing."""
+"""Generate dark & light warm-paper rose-pink SVG profile cards."""
 
 from __future__ import annotations
 
@@ -8,29 +8,35 @@ import json
 import os
 import re
 import sys
-import urllib.error
 import urllib.request
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 USERNAME = os.environ.get("GH_USERNAME", "HMuSeaB")
-BLOG_SEARCH_URL = os.environ.get("BLOG_SEARCH_URL", "https://hmuseab.github.io/search.xml")
-BLOG_BASE_URL = "https://hmuseab.github.io"
-
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS_DIR = ROOT / "assets"
 README_PATH = ROOT / "README.md"
 
-# Warm-paper + dusty-rose palette
-PALETTE = {
-    "bg": "#FFFDF9",
-    "card_bg": "#FFFBF7",
-    "border": "#F2D8DF",
-    "accent": "#D96B8A",
-    "accent_soft": "#E695AC",
-    "track": "#F7E3E8",
-    "text": "#3B3336",
-    "muted": "#786B6F",
+THEMES = {
+    "light": {
+        "bg": "#FFF9FB",
+        "border": "#F6DCE4",
+        "title": "#D86C8E",
+        "icon": "#EC8CA9",
+        "ring": "#F09BB5",
+        "track": "#F7E3E8",
+        "text": "#4A4246",
+        "muted": "#7D7076",
+    },
+    "dark": {
+        "bg": "#161316",
+        "border": "#36272E",
+        "title": "#F4A8C0",
+        "icon": "#F4A8C0",
+        "ring": "#F4A8C0",
+        "track": "#2D2026",
+        "text": "#E6DCE0",
+        "muted": "#9E8E95",
+    },
 }
 
 GRAPHQL_QUERY = """
@@ -121,8 +127,7 @@ def escape(s: str) -> str:
     return html.escape(s or "", quote=True)
 
 
-def truncate_text(text: str, max_units: int = 74) -> str:
-    """Truncate text by visual width (CJK counts as 2, ASCII as 1)."""
+def truncate_text(text: str, max_units: int = 86) -> str:
     if not text:
         return ""
     units = 0
@@ -136,52 +141,47 @@ def truncate_text(text: str, max_units: int = 74) -> str:
     return "".join(out)
 
 
-def render_stats_svg(stats: dict) -> str:
-    c = PALETTE
-    commits = stats["commits"]
-    stars = stats["stars"]
-    prs = stats["prs"]
-    issues = stats["issues"]
-    contributed = stats["contributed"]
-    grade, progress = compute_rank(stars, commits, prs, issues)
+def render_stats_svg(stats: dict, theme_name: str) -> str:
+    c = THEMES[theme_name]
+    grade, progress = compute_rank(stats["stars"], stats["commits"], stats["prs"], stats["issues"])
 
-    radius = 34
+    radius = 32
     circumference = 2 * 3.1415926 * radius
     dash_offset = circumference * (1 - progress)
 
     rows = [
-        ("Total Stars Earned:", fmt_num(stars), "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"),
-        ("Total Commits (1y):", fmt_num(commits), "M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 11h-4V7h2v4h2z"),
-        ("Total PRs:", fmt_num(prs), "M6 3a3 3 0 0 0-1 5.83v6.34A3.001 3.001 0 1 0 7 15.17V8.83A3.001 3.001 0 0 0 6 3zm12 12.17V9a3 3 0 0 0-3-3h-2V4l-3 3 3 3V8h2a1 1 0 0 1 1 1v6.17a3 3 0 1 0 2 0z"),
-        ("Total Issues:", fmt_num(issues), "M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 15h-2v-2h2zm0-4h-2V7h2z"),
-        ("Contributed to (1y):", fmt_num(contributed), "M4 4h16v12H5.17L4 17.17V4zm0-2a2 2 0 0 0-2 2v16l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"),
+        ("Total Stars Earned:", fmt_num(stats["stars"]), "M8 .25a.75.75 0 01.673.418l1.882 3.815 4.21.612a.75.75 0 01.416 1.279l-3.046 2.97.719 4.192a.75.75 0 01-1.088.791L8 12.347l-3.766 1.98a.75.75 0 01-1.088-.79l.72-4.194L.818 6.374a.75.75 0 01.416-1.28l4.21-.611L7.327.668A.75.75 0 018 .25z"),
+        ("Total Commits (1y):", fmt_num(stats["commits"]), "M8 3.5a.5.5 0 00-1 0V9a.5.5 0 00.252.434l3.5 2a.5.5 0 00.496-.868L8 8.71V3.5zM8 16A8 8 0 108 0a8 8 0 000 16zm7-8A7 7 0 111 8a7 7 0 0114 0z"),
+        ("Total PRs:", fmt_num(stats["prs"]), "M7.177 3.073L9.573.677A.25.25 0 0110 .854v4.792a.25.25 0 01-.427.177L7.177 3.427a.25.25 0 010-.354zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm-2.25.75a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zM11 2.5h-1V4h1a1 1 0 011 1v5.628a2.251 2.251 0 101.5 0V5A2.5 2.5 0 0011 2.5zm1 10.25a.75.75 0 111.5 0 .75.75 0 01-1.5 0zM3.75 12a.75.75 0 100 1.5.75.75 0 000-1.5z"),
+        ("Total Issues:", fmt_num(stats["issues"]), "M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM0 8a8 8 0 1116 0A8 8 0 010 8zm9 3a1 1 0 11-2 0 1 1 0 012 0zm-.25-6.25a.75.75 0 00-1.5 0v3.5a.75.75 0 001.5 0v-3.5z"),
+        ("Contributed to (1y):", fmt_num(stats["contributed"]), "M2 2.5A2.5 2.5 0 014.5 0h8.75a.75.75 0 01.75.75v12.5a.75.75 0 01-.75.75h-2.5a.75.75 0 110-1.5h1.75v-2h-8a1 1 0 00-.714 1.7.75.75 0 01-1.072 1.05A2.495 2.495 0 012 11.5v-9zm10.5-1V9h-8c-.356 0-.694.074-1 .208V2.5a1 1 0 011-1h8z"),
     ]
 
     row_svg = []
     for i, (label, val, icon_path) in enumerate(rows):
-        y = 66 + i * 24
+        y = 58 + i * 22
         row_svg.append(
-            f'<g transform="translate(24, {y})">'
-            f'<svg x="0" y="-12" width="15" height="15" viewBox="0 0 24 24" fill="{c["accent_soft"]}">'
-            f'<path d="{icon_path}"/></svg>'
-            f'<text x="24" y="0" class="label">{escape(label)}</text>'
-            f'<text x="225" y="0" class="value">{escape(val)}</text>'
+            f'<g transform="translate(22, {y})">'
+            f'<svg x="0" y="-11" width="14" height="14" viewBox="0 0 16 16" fill="{c["icon"]}">'
+            f'<path fill-rule="evenodd" d="{icon_path}"/></svg>'
+            f'<text x="22" y="0" class="label">{escape(label)}</text>'
+            f'<text x="210" y="0" class="value">{escape(val)}</text>'
             f'</g>'
         )
 
-    return f'''<svg width="460" height="195" viewBox="0 0 460 195" fill="none" xmlns="http://www.w3.org/2000/svg">
+    return f'''<svg width="420" height="172" viewBox="0 0 420 172" fill="none" xmlns="http://www.w3.org/2000/svg">
   <style>
-    .title {{ font: 600 16px "Segoe UI", -apple-system, BlinkMacSystemFont, Ubuntu, sans-serif; fill: {c["accent"]}; }}
-    .label {{ font: 500 13px "Segoe UI", -apple-system, BlinkMacSystemFont, Ubuntu, sans-serif; fill: {c["text"]}; }}
-    .value {{ font: 700 13px "Segoe UI", -apple-system, BlinkMacSystemFont, Ubuntu, sans-serif; fill: {c["text"]}; }}
-    .grade {{ font: 700 22px "Segoe UI", -apple-system, BlinkMacSystemFont, Ubuntu, sans-serif; fill: {c["accent"]}; }}
+    .title {{ font: 600 15.5px "Segoe UI", -apple-system, BlinkMacSystemFont, Ubuntu, sans-serif; fill: {c["title"]}; }}
+    .label {{ font: 500 12.5px "Segoe UI", -apple-system, BlinkMacSystemFont, Ubuntu, sans-serif; fill: {c["text"]}; }}
+    .value {{ font: 700 12.5px "Segoe UI", -apple-system, BlinkMacSystemFont, Ubuntu, sans-serif; fill: {c["text"]}; }}
+    .grade {{ font: 700 20px "Segoe UI", -apple-system, BlinkMacSystemFont, Ubuntu, sans-serif; fill: {c["title"]}; }}
   </style>
-  <rect x="0.5" y="0.5" width="459" height="194" rx="8" fill="{c["bg"]}" stroke="{c["border"]}"/>
-  <text x="24" y="34" class="title">GitHub Stats</text>
+  <rect x="0.5" y="0.5" width="419" height="171" rx="12" fill="{c["bg"]}" stroke="{c["border"]}"/>
+  <text x="22" y="31" class="title">GitHub Stats</text>
   {"".join(row_svg)}
-  <g transform="translate(374, 108)">
-    <circle cx="0" cy="0" r="{radius}" stroke="{c["track"]}" stroke-width="6" fill="none"/>
-    <circle cx="0" cy="0" r="{radius}" stroke="{c["accent"]}" stroke-width="6" fill="none"
+  <g transform="translate(342, 95)">
+    <circle cx="0" cy="0" r="{radius}" stroke="{c["track"]}" stroke-width="5.5" fill="none"/>
+    <circle cx="0" cy="0" r="{radius}" stroke="{c["ring"]}" stroke-width="5.5" fill="none"
       stroke-linecap="round" stroke-dasharray="{circumference:.2f}" stroke-dashoffset="{dash_offset:.2f}"
       transform="rotate(-90)"/>
     <text x="0" y="7" text-anchor="middle" class="grade">{escape(grade)}</text>
@@ -189,22 +189,22 @@ def render_stats_svg(stats: dict) -> str:
 </svg>'''
 
 
-def render_languages_svg(langs: list[dict]) -> str:
-    c = PALETTE
+def render_languages_svg(langs: list[dict], theme_name: str) -> str:
+    c = THEMES[theme_name]
     total = sum(x["size"] for x in langs) or 1
     top_langs = langs[:8]
 
-    bar_x = 24
-    bar_w = 372
+    bar_x = 22
+    bar_w = 326
     bar_segments = []
     cur_x = float(bar_x)
     for item in top_langs:
         w = (item["size"] / total) * bar_w
         if w < 1.5:
             continue
-        color = item["color"] or c["accent_soft"]
+        color = item["color"] or c["icon"]
         bar_segments.append(
-            f'<rect x="{cur_x:.2f}" y="52" width="{w:.2f}" height="8" fill="{escape(color)}"/>'
+            f'<rect x="{cur_x:.2f}" y="47" width="{w:.2f}" height="8" fill="{escape(color)}"/>'
         )
         cur_x += w
 
@@ -212,30 +212,30 @@ def render_languages_svg(langs: list[dict]) -> str:
     for idx, item in enumerate(top_langs):
         col = idx // 4
         row = idx % 4
-        x = 24 + col * 192
-        y = 88 + row * 24
+        x = 22 + col * 168
+        y = 79 + row * 22
         pct = (item["size"] / total) * 100
-        color = item["color"] or c["accent_soft"]
+        color = item["color"] or c["icon"]
         items_svg.append(
             f'<g transform="translate({x}, {y})">'
-            f'<circle cx="5" cy="-4" r="4.5" fill="{escape(color)}"/>'
-            f'<text x="16" y="0" class="lang">{escape(item["name"])} {pct:.2f}%</text>'
+            f'<circle cx="4.5" cy="-4" r="4" fill="{escape(color)}"/>'
+            f'<text x="14" y="0" class="lang">{escape(item["name"])} {pct:.2f}%</text>'
             f'</g>'
         )
 
-    return f'''<svg width="420" height="195" viewBox="0 0 420 195" fill="none" xmlns="http://www.w3.org/2000/svg">
+    return f'''<svg width="370" height="172" viewBox="0 0 370 172" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <clipPath id="lang-bar-clip">
-      <rect x="{bar_x}" y="52" width="{bar_w}" height="8" rx="4"/>
+      <rect x="{bar_x}" y="47" width="{bar_w}" height="8" rx="4"/>
     </clipPath>
   </defs>
   <style>
-    .title {{ font: 600 16px "Segoe UI", -apple-system, BlinkMacSystemFont, Ubuntu, sans-serif; fill: {c["accent"]}; }}
-    .lang {{ font: 500 12.5px "Segoe UI", -apple-system, BlinkMacSystemFont, Ubuntu, sans-serif; fill: {c["text"]}; }}
+    .title {{ font: 600 15.5px "Segoe UI", -apple-system, BlinkMacSystemFont, Ubuntu, sans-serif; fill: {c["title"]}; }}
+    .lang {{ font: 500 12px "Segoe UI", -apple-system, BlinkMacSystemFont, Ubuntu, sans-serif; fill: {c["text"]}; }}
   </style>
-  <rect x="0.5" y="0.5" width="419" height="194" rx="8" fill="{c["bg"]}" stroke="{c["border"]}"/>
-  <text x="24" y="34" class="title">Most Used Languages</text>
-  <rect x="{bar_x}" y="52" width="{bar_w}" height="8" rx="4" fill="{c["track"]}"/>
+  <rect x="0.5" y="0.5" width="369" height="171" rx="12" fill="{c["bg"]}" stroke="{c["border"]}"/>
+  <text x="22" y="31" class="title">Most Used Languages</text>
+  <rect x="{bar_x}" y="47" width="{bar_w}" height="8" rx="4" fill="{c["track"]}"/>
   <g clip-path="url(#lang-bar-clip)">
     {"".join(bar_segments)}
   </g>
@@ -243,92 +243,65 @@ def render_languages_svg(langs: list[dict]) -> str:
 </svg>'''
 
 
-def render_projects_svg(repos: list[dict]) -> str:
-    c = PALETTE
-    card_h = 92
-    gap = 12
-    total_h = len(repos) * card_h + max(0, len(repos) - 1) * gap
-    width = 892
+def render_single_project_svg(repo: dict, theme_name: str) -> str:
+    c = THEMES[theme_name]
+    width = 800
+    height = 96
+    lang = repo.get("primaryLanguage") or {}
+    lang_name = lang.get("name") or "Other"
+    lang_color = lang.get("color") or c["icon"]
+    desc = truncate_text(repo.get("description") or "No description provided.", 94)
+    stars = fmt_num(repo.get("stargazerCount", 0))
+    forks = fmt_num(repo.get("forkCount", 0))
 
-    cards = []
-    for idx, repo in enumerate(repos):
-        y = idx * (card_h + gap)
-        lang = repo.get("primaryLanguage") or {}
-        lang_name = lang.get("name") or "Other"
-        lang_color = lang.get("color") or c["accent_soft"]
-        desc = truncate_text(repo.get("description") or "No description provided.", 92)
-        stars = fmt_num(repo.get("stargazerCount", 0))
-        forks = fmt_num(repo.get("forkCount", 0))
-
-        cards.append(
-            f'<g transform="translate(0, {y})">'
-            f'<rect x="0.5" y="0.5" width="{width - 1}" height="{card_h - 1}" rx="8" fill="{c["card_bg"]}" stroke="{c["border"]}"/>'
-            f'<svg x="20" y="17" width="16" height="16" viewBox="0 0 16 16" fill="{c["accent_soft"]}">'
-            f'<path fill-rule="evenodd" d="M2 2.5A2.5 2.5 0 014.5 0h8.75a.75.75 0 01.75.75v12.5a.75.75 0 01-.75.75h-2.5a.75.75 0 110-1.5h1.75v-2h-8a1 1 0 00-.714 1.7.75.75 0 01-1.072 1.05A2.495 2.495 0 012 11.5v-9zm10.5-1V9h-8c-.356 0-.694.074-1 .208V2.5a1 1 0 011-1h8z"/></svg>'
-            f'<text x="44" y="30" class="repo-name">{escape(repo["nameWithOwner"])}</text>'
-            f'<text x="20" y="53" class="repo-desc">{escape(desc)}</text>'
-            f'<circle cx="25" cy="72" r="4.5" fill="{escape(lang_color)}"/>'
-            f'<text x="36" y="76" class="meta">{escape(lang_name)}</text>'
-            f'<svg x="130" y="65" width="13" height="13" viewBox="0 0 16 16" fill="{c["muted"]}">'
-            f'<path fill-rule="evenodd" d="M8 .25a.75.75 0 01.673.418l1.882 3.815 4.21.612a.75.75 0 01.416 1.279l-3.046 2.97.719 4.192a.75.75 0 01-1.088.791L8 12.347l-3.766 1.98a.75.75 0 01-1.088-.79l.72-4.194L.818 6.374a.75.75 0 01.416-1.28l4.21-.611L7.327.668A.75.75 0 018 .25z"/></svg>'
-            f'<text x="148" y="76" class="meta">{escape(stars)}</text>'
-            f'<svg x="198" y="65" width="13" height="13" viewBox="0 0 16 16" fill="{c["muted"]}">'
-            f'<path fill-rule="evenodd" d="M5 3.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm0 2.122a2.25 2.25 0 10-1.5 0v.878A2.25 2.25 0 005.75 8.5h1.5v2.128a2.251 2.251 0 101.5 0V8.5h1.5a2.25 2.25 0 002.25-2.25v-.878a2.25 2.25 0 10-1.5 0v.878a.75.75 0 01-.75.75h-4.5A.75.75 0 015 6.25v-.878zm3.75 7.378a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm3-8.75a.75.75 0 100-1.5.75.75 0 000 1.5z"/></svg>'
-            f'<text x="215" y="76" class="meta">{escape(forks)}</text>'
-            f'</g>'
-        )
-
-    return f'''<svg width="{width}" height="{total_h}" viewBox="0 0 {width} {total_h}" fill="none" xmlns="http://www.w3.org/2000/svg">
+    return f'''<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" fill="none" xmlns="http://www.w3.org/2000/svg">
   <style>
-    .repo-name {{ font: 600 15px "Segoe UI", -apple-system, BlinkMacSystemFont, Ubuntu, sans-serif; fill: {c["accent"]}; }}
+    .repo-name {{ font: 600 15px "Segoe UI", -apple-system, BlinkMacSystemFont, Ubuntu, sans-serif; fill: {c["title"]}; }}
     .repo-desc {{ font: 400 12.5px "Segoe UI", -apple-system, BlinkMacSystemFont, Ubuntu, sans-serif; fill: {c["text"]}; }}
     .meta {{ font: 500 12px "Segoe UI", -apple-system, BlinkMacSystemFont, Ubuntu, sans-serif; fill: {c["muted"]}; }}
   </style>
-  {"".join(cards)}
+  <rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="12" fill="{c["bg"]}" stroke="{c["border"]}"/>
+  <svg x="20" y="18" width="16" height="16" viewBox="0 0 16 16" fill="{c["icon"]}">
+    <path fill-rule="evenodd" d="M2 2.5A2.5 2.5 0 014.5 0h8.75a.75.75 0 01.75.75v12.5a.75.75 0 01-.75.75h-2.5a.75.75 0 110-1.5h1.75v-2h-8a1 1 0 00-.714 1.7.75.75 0 01-1.072 1.05A2.495 2.495 0 012 11.5v-9zm10.5-1V9h-8c-.356 0-.694.074-1 .208V2.5a1 1 0 011-1h8z"/>
+  </svg>
+  <text x="44" y="31" class="repo-name">{escape(repo["nameWithOwner"])}</text>
+  <text x="20" y="55" class="repo-desc">{escape(desc)}</text>
+  <circle cx="25" cy="75" r="4.5" fill="{escape(lang_color)}"/>
+  <text x="36" y="79" class="meta">{escape(lang_name)}</text>
+  <svg x="125" y="68" width="13" height="13" viewBox="0 0 16 16" fill="{c["muted"]}">
+    <path fill-rule="evenodd" d="M8 .25a.75.75 0 01.673.418l1.882 3.815 4.21.612a.75.75 0 01.416 1.279l-3.046 2.97.719 4.192a.75.75 0 01-1.088.791L8 12.347l-3.766 1.98a.75.75 0 01-1.088-.79l.72-4.194L.818 6.374a.75.75 0 01.416-1.28l4.21-.611L7.327.668A.75.75 0 018 .25z"/>
+  </svg>
+  <text x="143" y="79" class="meta">{escape(stars)}</text>
+  <svg x="190" y="68" width="13" height="13" viewBox="0 0 16 16" fill="{c["muted"]}">
+    <path fill-rule="evenodd" d="M5 3.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm0 2.122a2.25 2.25 0 10-1.5 0v.878A2.25 2.25 0 005.75 8.5h1.5v2.128a2.251 2.251 0 101.5 0V8.5h1.5a2.25 2.25 0 002.25-2.25v-.878a2.25 2.25 0 10-1.5 0v.878a.75.75 0 01-.75.75h-4.5A.75.75 0 015 6.25v-.878zm3.75 7.378a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm3-8.75a.75.75 0 100-1.5.75.75 0 000 1.5z"/>
+  </svg>
+  <text x="207" y="79" class="meta">{escape(forks)}</text>
 </svg>'''
 
 
-def fetch_blog_posts(limit: int = 5) -> list[tuple[str, str, str]]:
-    try:
-        req = urllib.request.Request(
-            BLOG_SEARCH_URL,
-            headers={"User-Agent": f"{USERNAME}-profile-bot"},
-        )
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            xml_bytes = resp.read()
-        root = ET.fromstring(xml_bytes)
-    except (urllib.error.URLError, ET.ParseError, TimeoutError) as exc:
-        print(f"Warn: failed to fetch blog posts: {exc}", file=sys.stderr)
-        return []
-
-    posts: list[tuple[str, str, str]] = []
-    for entry in root.findall("entry"):
-        title = (entry.findtext("title") or "").strip()
-        raw_url = (entry.findtext("url") or "").strip()
-        if not title or not raw_url:
-            continue
-        m = re.search(r"/(\d{4})/(\d{2})/(\d{2})/", raw_url)
-        date_str = f"{m.group(1)}-{m.group(2)}-{m.group(3)}" if m else "0000-00-00"
-        full_url = raw_url if raw_url.startswith("http") else f"{BLOG_BASE_URL}{raw_url}"
-        posts.append((date_str, title, full_url))
-
-    posts.sort(key=lambda x: x[0], reverse=True)
-    return posts[:limit]
-
-
-def update_readme_posts(posts: list[tuple[str, str, str]]) -> None:
-    if not posts or not README_PATH.exists():
+def update_readme_projects(repos: list[dict]) -> None:
+    if not README_PATH.exists():
         return
     content = README_PATH.read_text(encoding="utf-8")
-    start_marker = "<!-- BLOG-POST-LIST:START -->"
-    end_marker = "<!-- BLOG-POST-LIST:END -->"
+    start_marker = "<!-- PROJECTS:START -->"
+    end_marker = "<!-- PROJECTS:END -->"
     if start_marker not in content or end_marker not in content:
         return
-    lines = [
-        f"- `{date_str}` — [{title}]({url})"
-        for date_str, title, url in posts
-    ]
-    replacement = f"{start_marker}\n" + "\n".join(lines) + f"\n{end_marker}"
+    blocks = []
+    for idx, repo in enumerate(repos, start=1):
+        url = repo["url"]
+        name = escape(repo["nameWithOwner"])
+        blocks.append(
+            f'<p align="left">\n'
+            f'  <a href="{url}">'
+            f'<picture>'
+            f'<source media="(prefers-color-scheme: dark)" srcset="./assets/project-{idx}-dark.svg" />'
+            f'<source media="(prefers-color-scheme: light)" srcset="./assets/project-{idx}-light.svg" />'
+            f'<img align="center" alt="{name}" src="./assets/project-{idx}-light.svg" />'
+            f'</picture></a>\n'
+            f'</p>'
+        )
+    replacement = f"{start_marker}\n" + "\n".join(blocks) + f"\n{end_marker}"
     new_content = re.sub(
         rf"{re.escape(start_marker)}.*?{re.escape(end_marker)}",
         replacement,
@@ -379,22 +352,28 @@ def main() -> int:
     featured_repos = pinned[:4]
 
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
-    (ASSETS_DIR / "stats.svg").write_text(
-        render_stats_svg(
-            {
-                "stars": total_stars,
-                "commits": total_commits,
-                "prs": contrib.get("totalPullRequestContributions", 0),
-                "issues": contrib.get("totalIssueContributions", 0),
-                "contributed": contrib.get("totalRepositoriesWithContributedCommits", 0),
-            }
-        ),
-        encoding="utf-8",
-    )
-    (ASSETS_DIR / "languages.svg").write_text(render_languages_svg(sorted_langs), encoding="utf-8")
-    (ASSETS_DIR / "projects.svg").write_text(render_projects_svg(featured_repos), encoding="utf-8")
+    stats_payload = {
+        "stars": total_stars,
+        "commits": total_commits,
+        "prs": contrib.get("totalPullRequestContributions", 0),
+        "issues": contrib.get("totalIssueContributions", 0),
+        "contributed": contrib.get("totalRepositoriesWithContributedCommits", 0),
+    }
 
-    print(f"Generated cards for {USERNAME}: {len(featured_repos)} projects.")
+    for theme_name in ("light", "dark"):
+        (ASSETS_DIR / f"stats-{theme_name}.svg").write_text(
+            render_stats_svg(stats_payload, theme_name), encoding="utf-8"
+        )
+        (ASSETS_DIR / f"languages-{theme_name}.svg").write_text(
+            render_languages_svg(sorted_langs, theme_name), encoding="utf-8"
+        )
+        for idx, repo in enumerate(featured_repos, start=1):
+            (ASSETS_DIR / f"project-{idx}-{theme_name}.svg").write_text(
+                render_single_project_svg(repo, theme_name), encoding="utf-8"
+            )
+
+    update_readme_projects(featured_repos)
+    print(f"Generated dark & light cards for {USERNAME}: {len(featured_repos)} projects.")
     return 0
 
 
