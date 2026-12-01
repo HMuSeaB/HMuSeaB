@@ -42,6 +42,9 @@ THEMES = {
 GRAPHQL_QUERY = """
 query($login: String!) {
   user(login: $login) {
+    followers {
+      totalCount
+    }
     pinnedItems(first: 6, types: REPOSITORY) {
       nodes {
         ... on Repository {
@@ -59,6 +62,7 @@ query($login: String!) {
     contributionsCollection {
       totalCommitContributions
       totalPullRequestContributions
+      totalPullRequestReviewContributions
       totalIssueContributions
       totalRepositoriesWithContributedCommits
       restrictedContributionsCount
@@ -104,17 +108,59 @@ def fetch_graphql(token: str) -> dict:
     return data["data"]["user"]
 
 
-def compute_rank(stars: int, commits: int, prs: int, issues: int) -> tuple[str, float]:
-    score = stars * 3 + commits * 0.12 + prs * 4 + issues * 1.5
-    if score >= 220:
-        return "A+", 0.88
-    if score >= 140:
-        return "A", 0.80
-    if score >= 80:
-        return "A-", 0.72
-    if score >= 40:
-        return "B+", 0.64
-    return "B", 0.55
+def _exponential_cdf(x: float) -> float:
+    return 1.0 - (2.0 ** (-x))
+
+
+def _log_normal_cdf(x: float) -> float:
+    return x / (1.0 + x)
+
+
+def compute_rank(
+    stars: int,
+    commits: int,
+    prs: int,
+    issues: int,
+    reviews: int = 0,
+    followers: int = 0,
+) -> tuple[str, float]:
+    """Official github-readme-stats calculateRank formula."""
+    commits_median, commits_weight = 250.0, 2.0
+    prs_median, prs_weight = 50.0, 3.0
+    issues_median, issues_weight = 25.0, 1.0
+    reviews_median, reviews_weight = 2.0, 1.0
+    stars_median, stars_weight = 50.0, 4.0
+    followers_median, followers_weight = 10.0, 1.0
+
+    total_weight = (
+        commits_weight
+        + prs_weight
+        + issues_weight
+        + reviews_weight
+        + stars_weight
+        + followers_weight
+    )
+
+    rank = 1.0 - (
+        commits_weight * _exponential_cdf(commits / commits_median)
+        + prs_weight * _exponential_cdf(prs / prs_median)
+        + issues_weight * _exponential_cdf(issues / issues_median)
+        + reviews_weight * _exponential_cdf(reviews / reviews_median)
+        + stars_weight * _log_normal_cdf(stars / stars_median)
+        + followers_weight * _log_normal_cdf(followers / followers_median)
+    ) / total_weight
+
+    percentile = rank * 100.0
+    thresholds = [1.0, 12.5, 25.0, 37.5, 50.0, 62.5, 75.0, 87.5, 100.0]
+    levels = ["S", "A+", "A", "A-", "B+", "B", "B-", "C+", "C"]
+    level = "C"
+    for thresh, lvl in zip(thresholds, levels):
+        if percentile <= thresh:
+            level = lvl
+            break
+
+    progress = max(0.05, min(0.98, 1.0 - rank))
+    return level, progress
 
 
 def fmt_num(n: int) -> str:
@@ -143,7 +189,14 @@ def truncate_text(text: str, max_units: int = 86) -> str:
 
 def render_stats_svg(stats: dict, theme_name: str) -> str:
     c = THEMES[theme_name]
-    grade, progress = compute_rank(stats["stars"], stats["commits"], stats["prs"], stats["issues"])
+    grade, progress = compute_rank(
+        stats["stars"],
+        stats["commits"],
+        stats["prs"],
+        stats["issues"],
+        stats.get("reviews", 0),
+        stats.get("followers", 0),
+    )
 
     radius = 32
     circumference = 2 * 3.1415926 * radius
@@ -357,6 +410,8 @@ def main() -> int:
         "commits": total_commits,
         "prs": contrib.get("totalPullRequestContributions", 0),
         "issues": contrib.get("totalIssueContributions", 0),
+        "reviews": contrib.get("totalPullRequestReviewContributions", 0),
+        "followers": user.get("followers", {}).get("totalCount", 0),
         "contributed": contrib.get("totalRepositoriesWithContributedCommits", 0),
     }
 
