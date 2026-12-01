@@ -394,9 +394,7 @@ def main() -> int:
     (ASSETS_DIR / "languages.svg").write_text(render_languages_svg(sorted_langs), encoding="utf-8")
     (ASSETS_DIR / "projects.svg").write_text(render_projects_svg(featured_repos), encoding="utf-8")
 
-    posts = fetch_blog_posts(5)
-    update_readme_posts(posts)
-    print(f"Generated cards for {USERNAME}: {len(featured_repos)} projects, {len(posts)} blog posts.")
+    print(f"Generated cards for {USERNAME}: {len(featured_repos)} projects.")
     return 0
 
 
