@@ -36,6 +36,6 @@
   <a href="https://github.com/HMuSeaB/NewsPocket"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/project-3-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/project-3-light.svg" /><img align="center" alt="HMuSeaB/NewsPocket" src="./assets/project-3-light.svg" /></picture></a>
 </p>
 <p align="left">
-  <a href="https://github.com/HMuSeaB/BoxPure"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/project-4-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/project-4-light.svg" /><img align="center" alt="HMuSeaB/BoxPure" src="./assets/project-4-light.svg" /></picture></a>
+  <a href="https://github.com/HMuSeaB/prompt-compiler"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/project-4-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/project-4-light.svg" /><img align="center" alt="HMuSeaB/prompt-compiler" src="./assets/project-4-light.svg" /></picture></a>
 </p>
 <!-- PROJECTS:END -->
